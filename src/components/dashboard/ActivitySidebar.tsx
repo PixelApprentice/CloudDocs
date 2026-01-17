@@ -1,7 +1,8 @@
-import { Edit2, MessageSquare, Share2, Plus, Clock } from 'lucide-react';
+import { Edit2, MessageSquare, Share2, Plus, Clock, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { activityService, type Activity } from '../../services/activityService';
+import ActivityLogModal from '../shared/ActivityLogModal';
 
 const getIcon = (action: string) => {
     switch (action) {
@@ -26,6 +27,7 @@ const getColor = (action: string) => {
 export default function ActivitySidebar() {
     const [activities, setActivities] = useState<Activity[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         const fetchActivities = async () => {
@@ -51,47 +53,64 @@ export default function ActivitySidebar() {
     }
 
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-full overflow-y-auto">
-            <h3 className="text-lg font-semibold text-gray-900 mb-6">Recent Activity</h3>
-            <div className="flow-root">
-                <ul className="-mb-8">
-                    {activities.map((activity, activityIdx) => {
-                        const Icon = getIcon(activity.action);
-                        const colorClass = getColor(activity.action);
+        <>
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 h-full overflow-y-auto flex flex-col">
+                <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-gray-900">Recent Activity</h3>
+                    <button
+                        onClick={() => setIsModalOpen(true)}
+                        className="text-primary-600 hover:text-primary-700 text-sm font-medium flex items-center"
+                        title="View all activity"
+                    >
+                        View All
+                        <ExternalLink className="h-3 w-3 ml-1" />
+                    </button>
+                </div>
+                <div className="flow-root flex-1">
+                    <ul className="-mb-8">
+                        {activities.map((activity, activityIdx) => {
+                            const Icon = getIcon(activity.action);
+                            const colorClass = getColor(activity.action);
 
-                        return (
-                            <li key={activity.id}>
-                                <div className="relative pb-8">
-                                    {activityIdx !== activities.length - 1 ? (
-                                        <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true" />
-                                    ) : null}
-                                    <div className="relative flex space-x-3">
-                                        <div>
-                                            <span className={`h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-white ${colorClass}`}>
-                                                <Icon className="h-4 w-4" aria-hidden="true" />
-                                            </span>
-                                        </div>
-                                        <div className="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                            return (
+                                <li key={activity.id}>
+                                    <div className="relative pb-8">
+                                        {activityIdx !== activities.length - 1 ? (
+                                            <span className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200" aria-hidden="true" />
+                                        ) : null}
+                                        <div className="relative flex space-x-3">
                                             <div>
-                                                <p className="text-sm text-gray-500 cursor-pointer hover:text-primary-600 transition-colors" onClick={() => toast.info(`Viewing activity for "${activity.targetTitle}"`)}>
-                                                    <span className="font-medium text-gray-900">{activity.userName}</span> {activity.action} <span className="font-medium text-gray-900">{activity.targetTitle}</span>
-                                                </p>
-                                                {activity.content && (
-                                                    <p className="text-xs text-gray-500 mt-1">{activity.content}</p>
-                                                )}
+                                                <span className={`h-8 w-8 rounded-full flex items-center justify-center ring-8 ring-white ${colorClass}`}>
+                                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                                </span>
                                             </div>
-                                            <div className="text-right text-xs whitespace-nowrap text-gray-500">
-                                                <time>{activity.timeAgo}</time>
-                                                <img src={activity.userAvatar} className="h-5 w-5 rounded-full mt-1 ml-auto" alt="" />
+                                            <div className="min-w-0 flex-1 pt-1.5 flex justify-between space-x-4">
+                                                <div>
+                                                    <p className="text-sm text-gray-500 cursor-pointer hover:text-primary-600 transition-colors" onClick={() => toast.info(`Viewing activity for "${activity.targetTitle}"`)}>
+                                                        <span className="font-medium text-gray-900">{activity.userName}</span> {activity.action} <span className="font-medium text-gray-900">{activity.targetTitle}</span>
+                                                    </p>
+                                                    {activity.content && (
+                                                        <p className="text-xs text-gray-500 mt-1">{activity.content}</p>
+                                                    )}
+                                                </div>
+                                                <div className="text-right text-xs whitespace-nowrap text-gray-500">
+                                                    <time>{activity.timeAgo}</time>
+                                                    <img src={activity.userAvatar} className="h-5 w-5 rounded-full mt-1 ml-auto" alt="" />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            </li>
-                        );
-                    })}
-                </ul>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
             </div>
-        </div>
+
+            <ActivityLogModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+            />
+        </>
     );
 }

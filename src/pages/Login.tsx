@@ -1,9 +1,61 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { toast } from 'sonner';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
+    const navigate = useNavigate();
+    const { login, isLoading } = useAuth();
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+    const validateForm = (): boolean => {
+        const newErrors: { email?: string; password?: string } = {};
+
+        // Email validation
+        if (!email) {
+            newErrors.email = 'Email is required';
+        } else if (!/\S+@\S+\.\S+/.test(email)) {
+            newErrors.email = 'Email is invalid';
+        }
+
+        // Password validation
+        if (!password) {
+            newErrors.password = 'Password is required';
+        } else if (password.length < 6) {
+            newErrors.password = 'Password must be at least 6 characters';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = async (e: FormEvent) => {
+        e.preventDefault();
+
+        if (!validateForm()) {
+            toast.error('Please fix the errors in the form');
+            return;
+        }
+
+        try {
+            // In production: This will call AWS Cognito or your auth service
+            // The backend will verify credentials against DynamoDB user table
+            await login();
+            toast.success('Welcome back!');
+            navigate('/dashboard');
+        } catch (error) {
+            toast.error('Invalid email or password');
+            console.error('Login error:', error);
+        }
+    };
+
     return (
         <div>
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={handleSubmit}>
                 <div>
                     <label htmlFor="email" className="block text-sm font-medium text-gray-700">
                         Email address
@@ -14,9 +66,17 @@ export default function Login() {
                             name="email"
                             type="email"
                             autoComplete="email"
-                            required
-                            className="input"
+                            value={email}
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                if (errors.email) setErrors({ ...errors, email: undefined });
+                            }}
+                            className={`input ${errors.email ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            placeholder="you@example.com"
                         />
+                        {errors.email && (
+                            <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+                        )}
                     </div>
                 </div>
 
@@ -24,24 +84,68 @@ export default function Login() {
                     <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                         Password
                     </label>
-                    <div className="mt-1">
+                    <div className="mt-1 relative">
                         <input
                             id="password"
                             name="password"
-                            type="password"
+                            type={showPassword ? 'text' : 'password'}
                             autoComplete="current-password"
-                            required
-                            className="input"
+                            value={password}
+                            onChange={(e) => {
+                                setPassword(e.target.value);
+                                if (errors.password) setErrors({ ...errors, password: undefined });
+                            }}
+                            className={`input pr-10 ${errors.password ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            placeholder="Enter your password"
                         />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                        >
+                            {showPassword ? (
+                                <EyeOff className="h-5 w-5" />
+                            ) : (
+                                <Eye className="h-5 w-5" />
+                            )}
+                        </button>
+                        {errors.password && (
+                            <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                        <input
+                            id="remember-me"
+                            name="remember-me"
+                            type="checkbox"
+                            className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                        />
+                        <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
+                            Remember me
+                        </label>
+                    </div>
+
+                    <div className="text-sm">
+                        <button
+                            type="button"
+                            onClick={() => toast.info('Password reset functionality will be implemented')}
+                            className="font-medium text-primary-600 hover:text-primary-500"
+                        >
+                            Forgot password?
+                        </button>
                     </div>
                 </div>
 
                 <div>
                     <button
                         type="submit"
-                        className="w-full btn btn-primary"
+                        disabled={isLoading}
+                        className="w-full btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        Sign in
+                        {isLoading ? 'Signing in...' : 'Sign in'}
                     </button>
                 </div>
             </form>
@@ -58,7 +162,9 @@ export default function Login() {
                     </div>
                 </div>
                 <div className="mt-6 text-center">
-                    <Link to="/auth/register" className="text-primary-600 hover:text-primary-500 font-medium">Create an account</Link>
+                    <Link to="/auth/register" className="text-primary-600 hover:text-primary-500 font-medium">
+                        Create an account
+                    </Link>
                 </div>
             </div>
         </div>

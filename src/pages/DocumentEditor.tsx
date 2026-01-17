@@ -3,12 +3,16 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import EditorToolbar from '../components/editor/EditorToolbar';
 import ShareModal from '../components/shared/ShareModal';
+import VersionHistoryModal from '../components/shared/VersionHistoryModal';
+import ActivityLogModal from '../components/shared/ActivityLogModal';
 import { useState } from 'react';
-import { Share2 } from 'lucide-react';
+import { Share2, History, Activity } from 'lucide-react';
 
 export default function DocumentEditor() {
     const { id } = useParams();
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [isVersionHistoryOpen, setIsVersionHistoryOpen] = useState(false);
+    const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
 
     // Mock data fetching based on ID - using ID to silence unused var warning
     const documentTitle = id === 'new' ? 'Untitled Document' : "Q4 Strategy Document";
@@ -52,6 +56,22 @@ export default function DocumentEditor() {
                         <img className="w-8 h-8 rounded-full border-2 border-white" src="https://ui-avatars.com/api/?name=Mike+Chen&background=random" alt="Mike" />
                     </div>
                     <button
+                        onClick={() => setIsActivityLogOpen(true)}
+                        className="btn btn-secondary flex items-center px-3 py-2"
+                        title="View Activity Log"
+                    >
+                        <Activity className="w-4 h-4 sm:mr-2" />
+                        <span className="hidden sm:inline">Activity</span>
+                    </button>
+                    <button
+                        onClick={() => setIsVersionHistoryOpen(true)}
+                        className="btn btn-secondary flex items-center px-3 py-2"
+                        title="View Version History"
+                    >
+                        <History className="w-4 h-4 sm:mr-2" />
+                        <span className="hidden sm:inline">History</span>
+                    </button>
+                    <button
                         onClick={() => setIsShareModalOpen(true)}
                         className="btn btn-primary flex items-center px-4 py-2"
                     >
@@ -72,7 +92,25 @@ export default function DocumentEditor() {
             <ShareModal
                 isOpen={isShareModalOpen}
                 onClose={() => setIsShareModalOpen(false)}
+                documentId={id || '1'}
                 documentTitle={documentTitle}
+            />
+
+            <VersionHistoryModal
+                isOpen={isVersionHistoryOpen}
+                onClose={() => setIsVersionHistoryOpen(false)}
+                documentId={id || '1'}
+                documentTitle={documentTitle}
+                onRestore={(version) => {
+                    console.log('Restoring version:', version);
+                    // In production: reload document content from restored version
+                }}
+            />
+
+            <ActivityLogModal
+                isOpen={isActivityLogOpen}
+                onClose={() => setIsActivityLogOpen(false)}
+                documentId={id}
             />
         </div>
     );
